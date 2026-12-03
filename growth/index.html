@@ -102,6 +102,17 @@ th{color:var(--mute);font-weight:500;font-size:13px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 label.f{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 [hidden]{display:none!important}
+.ccard{border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px;background:var(--card)}
+.ccard .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.ccard .nm{font-size:18px;font-weight:900}
+.ccard .ph{color:var(--mute);font-size:15px;white-space:nowrap}
+.ccard .meta{font-size:13px;color:var(--mute);margin-top:4px}
+.ccard .mm{font-size:15px;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cbtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
+.cbtns a,.cbtns button{display:flex;align-items:center;justify-content:center;height:44px;border-radius:12px;font:700 15px inherit;text-decoration:none;border:0;cursor:pointer}
+.call{background:var(--grn);color:#fff}.sms{background:var(--pri);color:#fff}
+.soft{background:var(--pri-bg);color:var(--pri)}
+.cnt{font-size:13px;color:var(--mute)}
 #auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--pri)}
 #auth .box{background:var(--card);border-radius:22px;padding:26px 22px;width:100%;max-width:400px}
 #auth h1{font-size:28px;line-height:1.15;margin:0 0 4px;font-weight:900}
@@ -155,6 +166,7 @@ label.f{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 <main class="wrap">
   <nav class="tabs" role="tablist">
     <button data-t="today" aria-selected="true">오늘</button>
+    <button data-t="cust" aria-selected="false">고객</button>
     <button data-t="week" aria-selected="false">주간</button>
     <button data-t="month" aria-selected="false">월간</button>
     <button data-t="people" aria-selected="false">명단</button>
@@ -166,7 +178,7 @@ label.f{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
     <div class="card">
       <h2>기록 추가 <span>활동을 고르고 이름을 적어요</span></h2>
       <div class="acts" id="acts"></div>
-      <div class="row"><input id="eName" placeholder="이름 (예: 김민지 원장님)" autocomplete="off"></div>
+      <div class="row"><input id="eName" list="custNames" placeholder="이름 (예: 김민지 원장님)" autocomplete="off"><datalist id="custNames"></datalist></div>
       <div class="row"><input id="eMemo" placeholder="내용 메모 (선택)" autocomplete="off"><button class="btn" id="eAdd" disabled>추가</button></div>
     </div>
     <div class="card"><h2>오늘의 기록 <span id="eCount"></span></h2><ul class="list" id="eList"></ul></div>
@@ -186,6 +198,25 @@ label.f{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
       <div class="preview" id="preview"></div>
       <div class="row"><button class="btn" id="mkImg">이미지로 만들기</button><button class="btn ghost" id="copyTxt">텍스트 복사</button></div>
       <div class="note" id="copyNote"></div>
+    </div>
+  </section>
+
+  <section id="v-cust" hidden>
+    <div class="card"><h2>내 고객 <span id="cCount"></span></h2>
+      <input id="cSearch" type="search" placeholder="고객 이름으로 검색 (전화번호·소개인·메모도 돼요)" autocomplete="off">
+      <button class="btn ghost wide" id="cNew" style="margin-top:8px">+ 새 고객카드 추가</button>
+      <div id="cList"></div></div>
+    <div class="card" id="cFormCard">
+      <h2 id="cFormTitle">고객카드 추가 <span>나만 보여요</span></h2>
+      <button class="btn wide" id="cOpen" hidden>+ 새 고객카드 추가</button>
+      <div id="cFields">
+      <label class="f" for="cName">이름</label><input id="cName" autocomplete="off" placeholder="예: 김민지 원장님">
+      <label class="f" for="cPhone">전화번호</label><input id="cPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="010-1234-5678">
+      <label class="f" for="cRef">소개인</label><input id="cRef" list="custNames" autocomplete="off" placeholder="누구 소개로 만났나요? (선택)">
+      <label class="f" for="cMemo">메모</label><textarea id="cMemo" placeholder="피부 고민, 관심 제품, 가족, 다음 연락 시기 등"></textarea>
+      <div class="row"><button class="btn" id="cSave">고객카드 저장</button><button class="btn ghost" id="cCancel" hidden>취소</button></div>
+      </div>
+      <div class="save" id="cState"></div>
     </div>
   </section>
 
@@ -350,8 +381,76 @@ function renderSet(){
   if(!$('sTargets').dataset.built){$('sTargets').innerHTML=ACTS.map(a=>`<label><span class="memo">${a.n} (${a.p}점)</span><input type="number" inputmode="numeric" min="0" data-t="${a.k}"></label>`).join('');$('sTargets').dataset.built=1}
   $('sTargets').querySelectorAll('input').forEach(i=>{if(document.activeElement!==i)i.value=settings.targets?.[i.dataset.t]??0});
 }
-function render(){renderHeader();renderActs();
-  if(tab==='today')renderToday();if(tab==='week')renderWeek();if(tab==='month')renderMonth();if(tab==='people')renderPeople();if(tab==='set')renderSet();}
+/* ---------- 고객카드 ---------- */
+// 고객 목록은 본인 기록 표(days)의 특별한 한 줄(1900-01-01)에 함께 저장해요. 추가 설치가 필요 없고, 같은 보안 규칙으로 본인만 봐요.
+const CUST_DATE='1900-01-01';
+let customers=[],custDirty=false,custWriting=false,custAgain=false,editId=null,custTimer=null;
+const tel=p=>String(p||'').replace(/[^\d+]/g,'');
+const fmtPh=p=>{const d=String(p||'').replace(/\D/g,'');if(/^01\d{8,9}$/.test(d))return d.length===10?d.replace(/(\d{3})(\d{3})(\d{4})/,'$1-$2-$3'):d.replace(/(\d{3})(\d{4})(\d{4})/,'$1-$2-$3');return p||''};
+let formOpen=false;
+function syncForm(){const open=formOpen||!!editId||!customers.length;$('cFields').hidden=!open;$('cFormCard').hidden=!open;$('cOpen').hidden=true;$('cNew').hidden=open&&!customers.length}
+function saveCust(){custDirty=true;$('cState').textContent='저장 중…';clearTimeout(custTimer);custTimer=setTimeout(flushCust,300)}
+async function flushCust(){
+  if(!sb||!me){$('cState').textContent='로그인이 필요해요';return}
+  if(custWriting){custAgain=true;return}
+  custWriting=true;
+  const {error}=await sb.from('days').upsert({user_id:me.id,date:CUST_DATE,entries:customers,schedule:[],good:'',improve:'',updated_at:new Date().toISOString()});
+  $('cState').textContent=error?'저장하지 못했어요. 인터넷 연결을 확인해 주세요':'저장됨';
+  custWriting=false;
+  if(custAgain){custAgain=false;flushCust()}else custDirty=false;
+}
+function meetings(name){
+  const n=String(name||'').trim();if(!n)return[];
+  return Object.keys(days).filter(s=>s!==CUST_DATE).sort().flatMap(s=>(days[s].entries||[]).filter(e=>(e.name||'').includes(n)).map(e=>({...e,s})));
+}
+function fillForm(c){editId=c?c.id:null;$('cName').value=c?.name||'';$('cPhone').value=c?.phone||'';$('cRef').value=c?.ref||'';$('cMemo').value=c?.memo||'';
+  $('cFormTitle').firstChild.textContent=c?'고객카드 수정 ':'고객카드 추가 ';$('cSave').textContent=c?'수정 저장':'고객카드 저장';$('cCancel').hidden=!c}
+function renderCustNames(){$('custNames').innerHTML=customers.map(c=>`<option value="${esc(c.name)}">`).join('')}
+function renderCust(){
+  renderCustNames();syncForm();
+  const q=$('cSearch').value.trim();
+  const list=[...customers].sort((a,b)=>(b.updated||0)-(a.updated||0)).filter(c=>!q||[c.name,c.phone,c.ref,c.memo].some(v=>String(v||'').includes(q)));
+  $('cCount').textContent=customers.length+'명';
+  $('cList').innerHTML=list.length?list.map(c=>{
+    const m=meetings(c.name),last=m[m.length-1],refd=customers.filter(x=>x.ref&&x.ref.trim()===c.name.trim()).map(x=>x.name);
+    const t=tel(c.phone);
+    return `<div class="ccard"><div class="top"><div><div class="nm">${esc(c.name)}</div>
+      ${c.ref?`<div class="meta">소개인: ${esc(c.ref)}</div>`:''}
+      ${refd.length?`<div class="meta">이 분이 소개해 준 분: ${refd.map(esc).join(', ')}</div>`:''}
+      <div class="meta">${m.length?`만남 ${m.length}회 · 최근 ${md(last.s)} ${esc((A[last.act]||ACTS[0]).n)}`:'아직 만남 기록 없음'}</div></div>
+      <div class="ph">${esc(fmtPh(c.phone))}</div></div>
+      ${c.memo?`<div class="mm">${esc(c.memo)}</div>`:''}
+      <div class="cbtns">
+        ${t?`<a class="call" href="tel:${esc(t)}">전화 걸기</a><a class="sms" href="sms:${esc(t)}">문자 보내기</a>`:''}
+        <button class="soft" data-log="${esc(c.id)}">오늘 기록에 추가</button>
+        <button class="soft" data-edit="${esc(c.id)}">수정</button>
+      </div></div>`}).join(''):`<p class="empty">${customers.length?'검색 결과가 없어요.':'아직 고객카드가 없어요. 위에서 첫 고객을 추가해 보세요.'}</p>`;
+}
+$('cSave').onclick=()=>{
+  const name=$('cName').value.trim();if(!name){$('cState').textContent='이름을 적어 주세요';$('cName').focus();return}
+  const v={name,phone:$('cPhone').value.trim(),ref:$('cRef').value.trim(),memo:$('cMemo').value.trim(),updated:Date.now()};
+  if(editId){const c=customers.find(x=>x.id===editId);if(c)Object.assign(c,v)}else customers.push({id:uid0(),created:Date.now(),...v});
+  fillForm(null);formOpen=false;saveCust();renderCust();
+};
+$('cCancel').onclick=()=>{fillForm(null);formOpen=false;$('cState').textContent='';renderCust()};
+$('cOpen').onclick=()=>{formOpen=true;syncForm();$('cName').focus()};
+$('cNew').onclick=()=>{fillForm(null);formOpen=true;syncForm();$('cFormCard').scrollIntoView({behavior:'smooth',block:'start'});$('cName').value=$('cSearch').value.trim();$('cName').focus()};
+$('cSearch').addEventListener('input',renderCust);
+$('cList').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.edit){const c=customers.find(x=>x.id===b.dataset.edit);if(!c)return;fillForm(c);
+    if(!$('cDel')){const d=document.createElement('button');d.id='cDel';d.className='btn ghost';d.textContent='고객카드 삭제';d.style.cssText='width:100%;margin-top:8px;color:#c0392b';$('cFormCard').appendChild(d);
+      d.onclick=()=>{if(!editId)return;if(d.dataset.sure!==editId){d.dataset.sure=editId;d.textContent='한 번 더 누르면 삭제돼요';return}
+        customers=customers.filter(x=>x.id!==editId);fillForm(null);d.remove();saveCust();renderCust()}}
+    syncForm();$('cFormCard').scrollIntoView({behavior:'smooth',block:'start'});$('cName').focus()}
+  if(b.dataset.log){const c=customers.find(x=>x.id===b.dataset.log);if(!c)return;cur=ymd(new Date());
+    document.querySelector('nav.tabs button[data-t=today]').click();$('eName').value=c.name;window.scrollTo({top:0,behavior:'smooth'});$('eMemo').focus()}
+});
+$('cCancel').addEventListener('click',()=>{$('cDel')?.remove()});
+$('cSave').addEventListener('click',()=>{$('cDel')?.remove()});
+
+function render(){renderHeader();renderActs();renderCustNames();
+  if(tab==='today')renderToday();if(tab==='cust')renderCust();if(tab==='week')renderWeek();if(tab==='month')renderMonth();if(tab==='people')renderPeople();if(tab==='set')renderSet();}
 
 /* ---------- 이벤트 ---------- */
 document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;
@@ -442,7 +541,8 @@ async function load(){
   const [ds,st]=await Promise.all([sb.from('days').select('date,entries,schedule,good,improve').order('date',{ascending:true}).limit(5000),sb.from('settings').select('*').maybeSingle()]);
   clearTimeout(to);
   if(ds.error||st.error){ban('기록을 불러오지 못했어요. 잠시 후 새로고침해 주세요.');return}
-  for(const r of ds.data||[])if(!dirty.has(r.date))days[r.date]={entries:r.entries||[],schedule:r.schedule||[],good:r.good||'',improve:r.improve||''};
+  for(const r of ds.data||[]){if(r.date===CUST_DATE){if(!custDirty)customers=r.entries||[];continue}
+    if(!dirty.has(r.date))days[r.date]={entries:r.entries||[],schedule:r.schedule||[],good:r.good||'',improve:r.improve||''}}
   const v=st.data;
   settings=v?{name:v.name||'',weekGoal:v.week_goal??50,targets:{...settings.targets,...(v.targets||{})}}:{...settings,name:settings.name||me.user_metadata?.name||''};
   if(!v)await sb.from('settings').upsert({user_id:me.id,name:settings.name,week_goal:settings.weekGoal,targets:settings.targets});
@@ -451,7 +551,7 @@ async function load(){
 function enter(user){
   const changed=me?.id!==user?.id;me=user||null;
   $('auth').hidden=!!me;$('app').hidden=!me;
-  if(!me){days={};dirty.clear();setMode('in');$('aPw').value='';return}
+  if(!me){days={};customers=[];dirty.clear();setMode('in');$('aPw').value='';return}
   $('who').textContent=me.email||'';
   if(changed){days={};cur=ymd(new Date());document.querySelector('nav.tabs button[data-t=today]').click();load()}
 }
