@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>성장노트 설치 도우미</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#f6f3fc;color:#241d36;font:17px/1.6 "Noto Sans KR",system-ui,sans-serif}
+header{background:#5b3fb0;color:#fff;padding:26px 18px 30px}
+header h1{margin:0;font-size:26px;line-height:1.2;font-weight:900}
+header p{margin:6px 0 0;opacity:.9;font-size:15px}
+main{max-width:560px;margin:0 auto;padding:16px 14px 60px}
+.step{background:#fff;border:1px solid #e4ddf3;border-radius:18px;padding:18px;margin-bottom:14px}
+.num{display:inline-flex;width:30px;height:30px;border-radius:15px;background:#5b3fb0;color:#fff;font-weight:900;align-items:center;justify-content:center;margin-right:8px;font-size:15px}
+h2{font-size:19px;margin:0 0 10px;display:flex;align-items:center}
+ol{margin:6px 0 10px;padding-left:22px}li{margin:5px 0}
+b.k{background:#ece6fb;color:#4a3a85;padding:1px 6px;border-radius:6px}
+a.btn,button.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:14px;border:0;background:#5b3fb0;color:#fff;font:700 17px inherit;text-decoration:none;margin-top:8px;cursor:pointer}
+button.btn.done{background:#2f8a52}
+.tip{background:#fff4d6;color:#5e4500;border-radius:12px;padding:10px 12px;font-size:15px;margin-top:10px}
+details{margin-top:8px;font-size:14px}pre{background:#241d36;color:#ede8f7;padding:12px;border-radius:12px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.warn{color:#b3261e;font-weight:700}
+</style></head><body>
+<header><h1>성장노트 설치 도우미</h1><p>휴대폰으로 위에서부터 차례대로 누르면 돼요 · 약 10분</p></header>
+<main>
+<div class="step"><h2><span class="num">0</span>미리 해 두면 편해요</h2>
+<p style="margin:0">Supabase 버튼을 누르면 새 탭에서 열려요. 그 탭에서 사파리 주소창 왼쪽 <b class="k">가가</b> 버튼 → <b class="k">데스크탑 웹사이트 요청</b>을 누르면 화면이 PC처럼 넓게 보여 훨씬 편해요. 이 도우미 탭은 닫지 말고, 탭을 오가며 따라 하세요.</p></div>
+
+<div class="step"><h2><span class="num">1</span>가입하기</h2>
+<ol><li>아래 버튼으로 Supabase를 열어요.</li><li><b class="k">Start your project</b> → <b class="k">Continue with GitHub</b>를 눌러요.</li><li>아나도 때 쓴 GitHub 계정으로 로그인하고 <b class="k">Authorize</b>를 누르면 가입 끝이에요.</li></ol>
+<a class="btn" href="https://supabase.com/dashboard" target="_blank" rel="noopener">Supabase 열기</a></div>
+
+<div class="step"><h2><span class="num">2</span>프로젝트 만들기</h2>
+<ol><li><b class="k">New project</b>를 눌러요. (처음이면 조직(Organization) 이름을 먼저 물어요. 아무 이름이나 적고 Free를 골라요.)</li>
+<li>Project name: <b class="k">growth-note</b></li>
+<li>Database Password: <b class="k">Generate a password</b>를 누르고 메모장에 복사해 두세요.</li>
+<li>Region: <b class="k">Northeast Asia (Seoul)</b></li>
+<li><b class="k">Create new project</b>를 누르고 1~2분 기다려요.</li></ol></div>
+
+<div class="step"><h2><span class="num">3</span>저장 공간 설정하기</h2>
+<ol><li>아래 <b class="k">설정 코드 복사</b> 버튼을 눌러요.</li>
+<li>Supabase 화면 왼쪽 메뉴(휴대폰은 왼쪽 위 <b class="k">☰</b>)에서 <b class="k">SQL Editor</b>를 열어요.</li>
+<li>빈 입력칸을 길게 눌러 <b class="k">붙여넣기</b>하고, 오른쪽 아래 <b class="k">Run</b>을 눌러요.</li>
+<li>아래쪽에 <b class="k">Success. No rows returned</b>가 나오면 성공이에요.</li></ol>
+<button class="btn" id="copySql">설정 코드 복사</button>
+<details><summary>복사할 내용 보기</summary><pre id="sql">-- 오늘의 만남 성장노트 : 데이터베이스 설정
+-- Supabase &gt; SQL Editor 에 전체를 붙여 넣고 Run 을 누르세요. (한 번만 실행)
+
+-- 1) 개인 설정 : 카드에 표시할 이름, 주간 목표, 한 달 목표 횟수
+create table if not exists public.settings (
+  user_id    uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  name       text not null default &#x27;&#x27;,
+  week_goal  integer not null default 50,
+  targets    jsonb not null default &#x27;{&quot;f&quot;:8,&quot;n&quot;:8,&quot;r&quot;:6,&quot;t&quot;:8,&quot;c&quot;:20}&#x27;::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+-- 2) 하루 기록 : 한 사람의 하루가 한 줄 (활동 기록, 일정, 잘한 일, 보완할 점)
+create table if not exists public.days (
+  user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  date       date not null,
+  entries    jsonb not null default &#x27;[]&#x27;::jsonb,
+  schedule   jsonb not null default &#x27;[]&#x27;::jsonb,
+  good       text not null default &#x27;&#x27;,
+  improve    text not null default &#x27;&#x27;,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, date)
+);
+
+-- 3) 보안 규칙 : 로그인한 본인 데이터만 읽고 쓸 수 있음
+alter table public.settings enable row level security;
+alter table public.days     enable row level security;
+
+drop policy if exists &quot;own settings&quot; on public.settings;
+create policy &quot;own settings&quot; on public.settings
+  for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists &quot;own days&quot; on public.days;
+create policy &quot;own days&quot; on public.days
+  for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+</pre></details>
+<div class="tip">"destructive operation" 경고가 뜨면 <b>Run this query</b>를 눌러도 괜찮아요. 기존 규칙을 지우고 새로 만드는 문장 때문이에요.</div></div>
+
+<div class="step"><h2><span class="num">4</span>가입 확인 메일 끄기</h2>
+<ol><li>왼쪽 메뉴 <b class="k">Authentication</b> → <b class="k">Sign In / Providers</b>를 열어요.</li>
+<li><b class="k">Email</b>을 눌러 <b class="k">Confirm email</b> 스위치를 꺼요.</li>
+<li><b class="k">Save</b>를 눌러요.</li></ol>
+<div class="tip">켜 두면 팀원이 가입할 때마다 확인 메일이 가는데, 무료 메일은 시간당 몇 통밖에 못 보내서 가입이 막혀요.</div></div>
+
+<div class="step"><h2><span class="num">5</span>두 값 복사해서 보내기</h2>
+<ol><li>왼쪽 메뉴 맨 아래 톱니바퀴 <b class="k">Project Settings</b> → <b class="k">API Keys</b>를 열어요.</li>
+<li><b class="k">Publishable key</b> (sb_publishable_로 시작) 옆 복사 버튼을 눌러 Claude 채팅에 붙여 넣어요.</li>
+<li>왼쪽 메뉴 <b class="k">Data API</b>(또는 프로젝트 첫 화면의 <b class="k">Connect</b>)에서 <b class="k">Project URL</b> (https://○○○.supabase.co)을 복사해 함께 보내요.</li></ol>
+<p class="warn">secret 키, service_role 키, DB 비밀번호는 절대 보내지 마세요.</p>
+<p style="margin:0;font-size:15px">두 값을 받으면 Claude가 페이지에 넣어 바로 쓸 수 있게 해 드려요.</p></div>
+</main>
+<script>
+{const b=document.getElementById('copySql'),t=document.getElementById('sql').textContent;
+b.addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.position='fixed';a.style.top='0';a.style.opacity='0';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);document.execCommand('copy');a.remove()}
+  b.textContent='복사했어요! SQL Editor에 붙여 넣으세요';b.classList.add('done')})}
+</script>
+</body></html>
