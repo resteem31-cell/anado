@@ -37,6 +37,7 @@ details{margin-top:8px;font-size:14px}pre{background:#241d36;color:#ede8f7;paddi
 <li>Project name: <b class="k">growth-note</b></li>
 <li>Database Password: <b class="k">Generate a password</b>를 누르고 메모장에 복사해 두세요.</li>
 <li>Region: <b class="k">Northeast Asia (Seoul)</b></li>
+<li>아래쪽 <b class="k">Enable Data API</b>, <b class="k">Grant API access…</b>, <b class="k">Enable RLS…</b> 세 가지는 모두 <b>켜 둔 채로</b> 두세요.</li>
 <li><b class="k">Create new project</b>를 누르고 1~2분 기다려요.</li></ol></div>
 
 <div class="step"><h2><span class="num">3</span>저장 공간 설정하기</h2>
@@ -82,6 +83,10 @@ drop policy if exists &quot;own days&quot; on public.days;
 create policy &quot;own days&quot; on public.days
   for all to authenticated
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 4) 로그인한 사용자가 화면에서 표를 쓸 수 있게 허용 (위 보안 규칙 때문에 본인 기록만)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.settings, public.days to authenticated;
 </pre></details>
 <div class="tip">"destructive operation" 경고가 뜨면 <b>Run this query</b>를 눌러도 괜찮아요. 기존 규칙을 지우고 새로 만드는 문장 때문이에요.</div></div>
 

@@ -35,3 +35,7 @@ drop policy if exists "own days" on public.days;
 create policy "own days" on public.days
   for all to authenticated
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 4) 로그인한 사용자가 화면에서 표를 쓸 수 있게 허용 (위 보안 규칙 때문에 본인 기록만)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.settings, public.days to authenticated;
