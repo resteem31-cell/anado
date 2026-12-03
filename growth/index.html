@@ -113,6 +113,14 @@ label.f{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 .call{background:var(--grn);color:#fff}.sms{background:var(--pri);color:#fff}
 .soft{background:var(--pri-bg);color:var(--pri)}
 .cnt{font-size:13px;color:var(--mute)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chips button{height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 14px inherit;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.kind{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:9px;margin-left:6px;vertical-align:middle}
+.k-p{background:#fdf3c9;color:#8a6d0b}.k-m{background:var(--grn-bg);color:var(--grn)}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg2 button{height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 15px inherit;cursor:pointer}
+.seg2 button[aria-pressed=true]{border-color:var(--pri);background:var(--pri-bg);color:var(--pri)}
 #auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--pri)}
 #auth .box{background:var(--card);border-radius:22px;padding:26px 22px;width:100%;max-width:400px}
 #auth h1{font-size:28px;line-height:1.15;margin:0 0 4px;font-weight:900}
@@ -204,12 +212,15 @@ label.f{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
   <section id="v-cust" hidden>
     <div class="card"><h2>내 고객 <span id="cCount"></span></h2>
       <input id="cSearch" type="search" placeholder="고객 이름으로 검색 (전화번호·소개인·메모도 돼요)" autocomplete="off">
+      <div class="chips" id="cFilter"><button data-f="all" aria-pressed="true">전체</button><button data-f="p" aria-pressed="false">가망고객 (안 만남)</button><button data-f="m" aria-pressed="false">만난 고객</button></div>
       <button class="btn ghost wide" id="cNew" style="margin-top:8px">+ 새 고객카드 추가</button>
       <div id="cList"></div></div>
     <div class="card" id="cFormCard">
       <h2 id="cFormTitle">고객카드 추가 <span>나만 보여요</span></h2>
       <button class="btn wide" id="cOpen" hidden>+ 새 고객카드 추가</button>
       <div id="cFields">
+      <label class="f">구분</label>
+      <div class="seg2" id="cKind"><button data-k="prospect" aria-pressed="true">가망고객 (아직 안 만남)</button><button data-k="met" aria-pressed="false">만난 고객</button></div>
       <label class="f" for="cName">이름</label><input id="cName" autocomplete="off" placeholder="예: 김민지 원장님">
       <label class="f" for="cPhone">전화번호</label><input id="cPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="010-1234-5678">
       <label class="f" for="cRef">소개인</label><input id="cRef" list="custNames" autocomplete="off" placeholder="누구 소개로 만났나요? (선택)">
@@ -241,6 +252,10 @@ label.f{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
   </section>
 
   <section id="v-people" hidden>
+    <div class="card"><h2>아직 안 만난 가망고객 <span id="ppCount"></span></h2>
+      <div class="note" style="margin-top:0">고객카드에 '가망고객'으로 적었고 아직 만남 기록이 없는 분들이에요. 만나서 기록을 남기면 자동으로 '만난 사람'으로 넘어가요.</div>
+      <ul class="list" id="ppList" style="margin-top:6px"></ul>
+      <button class="btn ghost wide" id="ppAdd">+ 가망고객 추가</button></div>
     <div class="card"><h2 id="pTitle">이달의 만남 명단 <span id="pCount"></span></h2>
       <input id="pSearch" placeholder="이름·메모 검색">
       <ul class="list" id="pList" style="margin-top:8px"></ul></div>
@@ -369,9 +384,14 @@ function renderMonth(){
   $('mWeeks').innerHTML='<tr><th>주차</th><th>기간</th><th>점수</th><th>달성률</th></tr>'+weeks.map((s,i)=>{const v=range(s,add(s,6)).reduce((t,x)=>t+score(x),0),r=g?Math.round(v/g*100):0;return `<tr><td>${i+1}주차</td><td>${md(s)}~</td><td>${v}</td><td><div style="display:flex;gap:6px;align-items:center;justify-content:flex-end">${r}%<div class="prog" style="width:60px"><i style="width:${Math.min(100,r)}%"></i></div></div></td></tr>`}).join('');
 }
 function renderPeople(){
+  const pr=customers.filter(c=>!isMet(c)).sort((a,b)=>(b.updated||0)-(a.updated||0));
+  $('ppCount').textContent=pr.length+'명';
+  $('ppList').innerHTML=pr.length?pr.map(c=>{const t=tel(c.phone);return `<li><div class="grow"><div class="who">${esc(c.name)} <span class="kind k-p">가망고객</span></div>
+    <div class="memo">${esc(fmtPh(c.phone))}${c.ref?' · 소개: '+esc(c.ref):''}</div>${c.memo?`<div class="memo">${esc(c.memo)}</div>`:''}
+    <div class="cbtns">${t?`<a class="call" href="tel:${esc(t)}">전화</a><a class="sms" href="sms:${esc(t)}">문자</a>`:''}<button class="soft" data-log="${esc(c.id)}" style="grid-column:1/-1">만났어요 · 오늘 기록하기</button></div></div></li>`}).join(''):'<li class="empty">아직 안 만난 가망고객이 없어요.</li>';
   const ds=monthDays(cur),q=$('pSearch').value.trim();
   const rows=ds.flatMap(s=>day(s).entries.map(e=>({...e,s}))).filter(e=>!q||(e.name||'').includes(q)||(e.memo||'').includes(q));
-  const d0=pd(ds[0]);$('pTitle').firstChild.textContent=(d0.getMonth()+1)+'월 만남 명단 ';
+  const d0=pd(ds[0]);$('pTitle').firstChild.textContent=(d0.getMonth()+1)+'월 만난 사람 ';
   $('pCount').textContent=new Set(rows.map(e=>e.name).filter(Boolean)).size+'명 · '+rows.length+'건';
   $('pList').innerHTML=rows.length?rows.map(e=>{const a=A[e.act]||ACTS[0];return `<li><span class="memo" style="flex:none;width:58px">${md(e.s)}</span><div class="grow"><div class="who">${esc(e.name)||'이름 없음'} <span class="pill" style="background:${a.b};color:${a.c}">${a.n}</span></div>${e.memo?`<div class="memo">${esc(e.memo)}</div>`:''}</div></li>`}).join(''):'<li class="empty">이 달의 기록이 없어요.</li>';
 }
@@ -387,7 +407,9 @@ const CUST_DATE='1900-01-01';
 let customers=[],custDirty=false,custWriting=false,custAgain=false,editId=null,custTimer=null;
 const tel=p=>String(p||'').replace(/[^\d+]/g,'');
 const fmtPh=p=>{const d=String(p||'').replace(/\D/g,'');if(/^01\d{8,9}$/.test(d))return d.length===10?d.replace(/(\d{3})(\d{3})(\d{4})/,'$1-$2-$3'):d.replace(/(\d{3})(\d{4})(\d{4})/,'$1-$2-$3');return p||''};
-let formOpen=false;
+let formOpen=false,cKind='prospect',cFilt='all';
+const isMet=c=>c.kind==='met'||meetings(c.name).length>0;
+function setKind(k){cKind=k;$('cKind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
 function syncForm(){const open=formOpen||!!editId||!customers.length;$('cFields').hidden=!open;$('cFormCard').hidden=!open;$('cOpen').hidden=true;$('cNew').hidden=open&&!customers.length}
 function saveCust(){custDirty=true;$('cState').textContent='저장 중…';clearTimeout(custTimer);custTimer=setTimeout(flushCust,300)}
 async function flushCust(){
@@ -403,18 +425,20 @@ function meetings(name){
   const n=String(name||'').trim();if(!n)return[];
   return Object.keys(days).filter(s=>s!==CUST_DATE).sort().flatMap(s=>(days[s].entries||[]).filter(e=>(e.name||'').includes(n)).map(e=>({...e,s})));
 }
-function fillForm(c){editId=c?c.id:null;$('cName').value=c?.name||'';$('cPhone').value=c?.phone||'';$('cRef').value=c?.ref||'';$('cMemo').value=c?.memo||'';
+function fillForm(c){editId=c?c.id:null;setKind(c?.kind||'prospect');$('cName').value=c?.name||'';$('cPhone').value=c?.phone||'';$('cRef').value=c?.ref||'';$('cMemo').value=c?.memo||'';
   $('cFormTitle').firstChild.textContent=c?'고객카드 수정 ':'고객카드 추가 ';$('cSave').textContent=c?'수정 저장':'고객카드 저장';$('cCancel').hidden=!c}
 function renderCustNames(){$('custNames').innerHTML=customers.map(c=>`<option value="${esc(c.name)}">`).join('')}
 function renderCust(){
   renderCustNames();syncForm();
   const q=$('cSearch').value.trim();
-  const list=[...customers].sort((a,b)=>(b.updated||0)-(a.updated||0)).filter(c=>!q||[c.name,c.phone,c.ref,c.memo].some(v=>String(v||'').includes(q)));
+  const np=customers.filter(c=>!isMet(c)).length;
+  $('cFilter').children[0].textContent='전체 '+customers.length;$('cFilter').children[1].textContent='가망고객 '+np;$('cFilter').children[2].textContent='만난 고객 '+(customers.length-np);
+  const list=[...customers].sort((a,b)=>(b.updated||0)-(a.updated||0)).filter(c=>cFilt==='all'||(cFilt==='m')===isMet(c)).filter(c=>!q||[c.name,c.phone,c.ref,c.memo].some(v=>String(v||'').includes(q)));
   $('cCount').textContent=customers.length+'명';
   $('cList').innerHTML=list.length?list.map(c=>{
     const m=meetings(c.name),last=m[m.length-1],refd=customers.filter(x=>x.ref&&x.ref.trim()===c.name.trim()).map(x=>x.name);
     const t=tel(c.phone);
-    return `<div class="ccard"><div class="top"><div><div class="nm">${esc(c.name)}</div>
+    return `<div class="ccard"><div class="top"><div><div class="nm">${esc(c.name)}${isMet(c)?'<span class="kind k-m">만난 고객</span>':'<span class="kind k-p">가망고객</span>'}</div>
       ${c.ref?`<div class="meta">소개인: ${esc(c.ref)}</div>`:''}
       ${refd.length?`<div class="meta">이 분이 소개해 준 분: ${refd.map(esc).join(', ')}</div>`:''}
       <div class="meta">${m.length?`만남 ${m.length}회 · 최근 ${md(last.s)} ${esc((A[last.act]||ACTS[0]).n)}`:'아직 만남 기록 없음'}</div></div>
@@ -428,7 +452,7 @@ function renderCust(){
 }
 $('cSave').onclick=()=>{
   const name=$('cName').value.trim();if(!name){$('cState').textContent='이름을 적어 주세요';$('cName').focus();return}
-  const v={name,phone:$('cPhone').value.trim(),ref:$('cRef').value.trim(),memo:$('cMemo').value.trim(),updated:Date.now()};
+  const v={name,kind:cKind,phone:$('cPhone').value.trim(),ref:$('cRef').value.trim(),memo:$('cMemo').value.trim(),updated:Date.now()};
   if(editId){const c=customers.find(x=>x.id===editId);if(c)Object.assign(c,v)}else customers.push({id:uid0(),created:Date.now(),...v});
   fillForm(null);formOpen=false;saveCust();renderCust();
 };
@@ -436,6 +460,11 @@ $('cCancel').onclick=()=>{fillForm(null);formOpen=false;$('cState').textContent=
 $('cOpen').onclick=()=>{formOpen=true;syncForm();$('cName').focus()};
 $('cNew').onclick=()=>{fillForm(null);formOpen=true;syncForm();$('cFormCard').scrollIntoView({behavior:'smooth',block:'start'});$('cName').value=$('cSearch').value.trim();$('cName').focus()};
 $('cSearch').addEventListener('input',renderCust);
+$('cKind').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setKind(b.dataset.k)});
+$('cFilter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cFilt=b.dataset.f;$('cFilter').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderCust()});
+$('ppAdd').onclick=()=>{document.querySelector('nav.tabs button[data-t=cust]').click();fillForm(null);setKind('prospect');formOpen=true;syncForm();$('cFormCard').scrollIntoView({behavior:'smooth',block:'start'});$('cName').focus()};
+$('ppList').addEventListener('click',e=>{const b=e.target.closest('button[data-log]');if(!b)return;const c=customers.find(x=>x.id===b.dataset.log);if(!c)return;cur=ymd(new Date());
+  document.querySelector('nav.tabs button[data-t=today]').click();$('eName').value=c.name;window.scrollTo({top:0,behavior:'smooth'});$('eMemo').focus()});
 $('cList').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.edit){const c=customers.find(x=>x.id===b.dataset.edit);if(!c)return;fillForm(c);
